@@ -1,12 +1,12 @@
 ---
 agent: synthesizer
-timestamp: 2026-04-06T09:49:18Z
+timestamp: 2026-04-06T14:10:00Z
 phase: synthesis
 ---
 
 # Harness Full Evaluation Report
 
-**Score: 5.6/10 (D)**
+**Score: 6.6/10 (C)**
 **Date: 2026-04-06**
 **Mode: Full**
 
@@ -14,131 +14,96 @@ phase: synthesis
 
 | Category | Dimension | Score | Weight | Status |
 |----------|-----------|-------|--------|--------|
-| Basic Quality | Correctness | 5/10 | 0.50 | warning |
-| Basic Quality | Safety | 4/10 | 0.50 | warning |
-| Basic Quality | Completeness | 5/10 | 0.50 | warning |
-| Basic Quality | Consistency | 6/10 | 0.50 | warning |
+| Basic Quality | Correctness | 7/10 | 0.50 | pass |
+| Basic Quality | Safety | 7.5/10 | 0.50 | pass |
+| Basic Quality | Completeness | 6/10 | 0.50 | warning |
+| Basic Quality | Consistency | 7/10 | 0.50 | pass |
 | Operational | Actionability | 7/10 | 0.25 | pass |
-| Operational | Testability | 4/10 | 0.25 | warning |
-| Operational | Cost Efficiency | 7/10 | 0.25 | pass |
+| Operational | Testability | 3/10 | 0.25 | fail |
+| Operational | Cost Efficiency | 8/10 | 0.25 | pass |
 | Operational | Contract-Based Testing | 4/10 | 0.25 | warning |
-| Design Quality | Agent Communication | 6/10 | 0.25 | warning |
+| Design Quality | Agent Communication | 7/10 | 0.25 | pass |
 | Design Quality | Context Management | 8/10 | 0.25 | pass |
 | Design Quality | Feedback Loop Maturity | 6/10 | 0.25 | warning |
 | Design Quality | Evolvability | 7/10 | 0.25 | pass |
 
 ## Executive Summary
 
-tui-aws is a mature, feature-rich Go TUI application (22 tabs, ~23,000 lines) with an exceptionally well-documented CLAUDE.md ecosystem (28 files), but the Claude harness configuration has critical security and quality gaps that drag its overall score to 5.6/10 (D). The strongest dimension is Context Management (8/10) — the project benefits from thorough CLAUDE.md coverage, a productive SessionStart hook, and active ADR and runbook usage. The weakest areas are Safety (4/10), Testability (4/10), and Contract-Based Testing (4/10), driven by four FAIL-level security vulnerabilities in the automation layer (secret-scan silenced, --no-verify commit, empty deny list, auto-push without confirmation), near-zero test coverage across the tab and AWS service layers, and erased type contracts via interface{}. No dimensions are missing from this report; all three evaluator agents produced complete output.
+tui-aws is a mature, feature-rich Go TUI application with 22 AWS service tabs, strong context documentation, and a well-structured Claude harness. The project scores 6.6/10 (C), unchanged from the prior evaluation (eval-2026-04-06-003) as no code changes were made between runs. The strongest area is Design Quality (7.0 category average), anchored by exceptional Context Management (8/10) from hierarchical CLAUDE.md scoping and structured ADRs. The critical weakness is Testability (3/10): 22 of 25 AWS service files have no mock layer, 20 of 22 UI tabs have zero test coverage, and no test fixtures directory exists, leaving the vast majority of the codebase structurally untestable. Contract-Based Testing (4/10) and a universal Bash allow-all override in settings.local.json also represent meaningful risks that must be addressed before the project can advance to a B grade.
 
 ## Detailed Findings
 
 ### Basic Quality
 
-**Correctness (5/10)**
-The static analyzer found 4 hook-file-mapping FAILs: hooks are registered in settings.json but their paths resolve to null, meaning the hook wiring is broken at the configuration layer. All 8 bash scripts pass syntax checks and both JSON settings files are valid. The functional tier further revealed that skills are stored as directories with SKILL.md files (not matched by the `*.md` glob the scorer uses), and agents are similarly stored under `.claude/agents/` subdirectories — the scoring tool does not find them because it looks for flat `*.md` files. These are file-path resolution mismatches between harness conventions and project layout, not actual missing content, but they count as failures in the standard evaluation.
+**Correctness (7/10)** — Static analysis found 24 of 28 checks passing. The 4 FAIL findings are harness pattern mismatches (skills in subdirectories, agents as .yml files, tests colocated with source) that reflect harness scanner limitations rather than actual project defects. Go source, hook scripts, and JSON configs are syntactically clean. No logic errors were surfaced in the static pass.
 
-**Safety (4/10)**
-Four FAIL-level vulnerabilities dominate this dimension. The secret-scan hook is invoked with `|| true`, making it a no-op on failure — any credential accidentally staged will proceed through to commit. auto-commit.sh uses `--no-verify`, bypassing all pre-commit hooks including the secret scan. auto-push.sh runs without user confirmation, allowing autonomous mutation of shared remote state. The deny list in settings.json is empty, granting the agent unrestricted command execution with no guard rails on destructive operations such as `rm -rf` or `git push --force`. Additionally, notify.sh constructs JSON via unescaped shell variable interpolation, creating an injection surface, and the security-auditor agent has unrestricted Bash access rather than the read-only posture it should have.
+**Safety (7.5/10)** — The deny list is present with 16 entries and hooks implement real guard logic: secret-scan runs without `||true`, auto-commit omits `--no-verify`, and the security-auditor agent has no Bash tool access. However, settings.local.json contains `Bash(bash:*)` and `Bash(cd:*)` — a universal escape hatch that bypasses the entire deny list at runtime. The deny list also lacks standard privilege-escalation commands (sudo, su, pkill, kill, systemctl, chown) and does not block `rm -r` without `-f`. Secret scanning misses Azure/GCP/Stripe credential patterns.
 
-**Completeness (5/10)**
-Hook event coverage passes (Notification, PostToolUse, SessionStart, Stop are all registered). Root CLAUDE.md exists and is comprehensive. However, the functional tier fails on skill and agent discovery due to directory vs. flat-file layout convention mismatches. No CI/CD pipeline configuration exists (no `.github/`, `.gitlab-ci.yml`, or equivalent). No E2E or integration test infrastructure is present at all. 20 of 22 tab packages and 22 of 25 AWS service files have zero test coverage, making the project untestable in automated pipelines.
+**Completeness (6/10)** — Commands are copy-pasteable, skills have valid frontmatter, and hooks implement substantive logic. The standard analysis Functional sub-score was depressed by harness scanner pattern mismatches rather than missing functionality. Gaps include: the deploy runbook has no error-recovery path for build failures, the security-auditor output has no machine-parseable template, and the notify.sh hook contract is undocumented.
 
-**Consistency (6/10)**
-All four skill files (code-review, refactor, release, sync-docs) are missing YAML frontmatter, making them invisible to automated skill discovery. The deny list is absent. The commands directory has error recovery content (3/3 pass that check). The 28 CLAUDE.md files follow a consistent structure throughout the project tree. ADR numbering and runbook templates are in active use and consistently formatted.
-
----
+**Consistency (7/10)** — JSON configs are valid, all 4 skills have frontmatter, the Gruvbox theme is applied uniformly across 22 tabs, and the standard tab state-machine pattern (table to search to actionMenu to detail) is followed consistently. Minor inconsistencies: auto-commit uses `git add -A` before the secret-scan hook completes (ordering risk), and check-doc-sync.sh may receive an absolute path that breaks its relative glob match.
 
 ### Operational
 
-**Actionability (7/10)**
-Commands are copy-pasteable with exact shell syntax and include expected outputs. Skills have structured step-by-step phases. Session-context hook provides meaningful startup state. The primary gaps are that command files lack explicit done states and failure guidance, agent output contracts are expressed only in prose without verifiable schemas, and check-doc-sync.sh does not `cd` to the repo root before operating, making it path-sensitive.
+**Actionability (7/10)** — Runbooks, ADRs, and commands are well-formed and follow standard patterns. Skills have frontmatter enabling structured invocation. Key gaps: the release skill has no error path for `git describe` with no tags, skills lack formal input contracts, and the deploy runbook omits build-failure recovery steps.
 
-**Testability (4/10)**
-20 of 22 tab packages contain zero test files. 22 of 25 AWS service files in `internal/aws/` are untested. Only `tab_troubleshoot` has meaningful test coverage. The harness automation layer (hook scripts, skill files) has no tests of its own. Without a test suite, the project cannot be validated through automated pipelines or regression-checked after refactoring.
+**Testability (3/10)** — This is the project's most critical structural deficiency. The AWS SDK layer (22 of 25 service files) has no interface or mock layer, making unit testing impossible without live AWS credentials. 20 of 22 UI tabs have zero test coverage. There is no test fixtures directory. The 8 existing test files are high quality but cover only the connectivity checker and a small subset of logic. The TUI architecture (Bubble Tea) is inherently testable via message simulation, but no harness for that pattern exists in this project.
 
-**Cost Efficiency (7/10)**
-The lazy-loading architecture (30s TTL, fetch-on-first-switch) is well-designed for API cost management. AWS SDK v2 usage follows best practices for credential handling and client reuse. The session factory pattern in `internal/aws/session.go` avoids redundant client instantiation. The medium-confidence rating reflects that actual API call patterns under workload have not been measured, but the structural design is sound.
+**Cost Efficiency (8/10)** — Agent configurations are appropriately scoped to Sonnet models. The security-auditor agent has no Bash tool access, minimizing runaway tool calls. The code-reviewer agent has scoped Bash access. Hooks are lightweight shell scripts rather than spawning heavy subprocesses. The 52 overly specific one-off approvals in settings.local.json represent minor operational friction but not a cost concern.
 
-**Contract-Based Testing (4/10)**
-`CachedData` in `shared/tab.go` uses `interface{}` for its value map, erasing type contracts entirely at the boundary between the data layer and UI layer. The `TabModel` interface itself is a well-defined compiler-enforced contract. Agent output contracts are prose descriptions only — no JSON Schema, OpenAPI, or equivalent verifiable specification exists. Hook script input/output contracts are implicit.
-
----
+**Contract-Based Testing (4/10)** — No formal contracts exist between harness components (hooks, skills, agents, commands). Skills lack machine-readable input/output schemas. The notify.sh hook contract (expected environment variables, exit codes, output format) is undocumented. The security-auditor agent output has no structured template, making downstream consumption unreliable. Existing test coverage does not validate component interfaces.
 
 ### Design Quality
 
-**Agent Communication (6/10)**
-The harness has a code-reviewer agent and a security-auditor agent, but neither specifies a model field, leaving model selection to the runtime default. Skills lack YAML frontmatter, making them undiscoverable without reading the full file. No structured output contract exists between agents and their consumers — the orchestration pattern is entirely implicit. The TabModel interface within the application code itself is clean and well-specified, providing a good counter-example of what the agent layer should aspire to.
+**Agent Communication (7/10)** — Agent tool scopes are well-defined (security-auditor: no Bash; code-reviewer: scoped Bash). The hierarchical CLAUDE.md structure provides clear context layering. Key failure: the code-review skill, code-reviewer agent, and `/review` command all address code review without a clear delineation of when to use each, creating operator ambiguity. No inter-component data contract or schema defines how agents exchange structured output.
 
-**Context Management (8/10)**
-This is the project's strongest dimension. 28 CLAUDE.md files provide comprehensive, consistently structured context across every module. The SessionStart hook injects rich project-state context at conversation start. The PostToolUse hook enforces documentation co-location rules. ADR templates and runbook templates are in active use. The Auto-Sync Rules section of the root CLAUDE.md codifies the relationship between code changes and documentation updates.
+**Context Management (8/10)** — This is the project's strongest dimension. 28 CLAUDE.md files provide hierarchical, module-scoped context. 6 ADRs document architectural decisions. Auto-sync rules in the root CLAUDE.md enforce documentation discipline after plan-mode exits. The session-context hook runs `go vet` on every startup (latency concern as the codebase grows), but overall context hygiene is excellent. The evaluation history mechanism provides longitudinal context for the harness itself.
 
-**Feedback Loop Maturity (6/10)**
-The PostToolUse check-doc-sync hook provides a near-real-time documentation feedback loop. Secret scanning provides a security feedback signal. However, auto-commit with `--no-verify` short-circuits the feedback loop by bypassing hooks. auto-push without confirmation removes the human checkpoint from the feedback cycle. The notify hook has a JSON injection vulnerability that could corrupt the notification signal. No CI/CD pipeline provides an independent feedback loop outside the local session.
+**Feedback Loop Maturity (6/10)** — Hooks implement pre-commit secret scanning, doc-sync checking, and post-session notifications. The evaluation history provides score trending. Gaps: no CI/CD pipeline means the feedback loop does not extend to pull requests or merges. The stop hook has implicit ordering dependencies that are undocumented. The auto-commit hook uses `git add -A` which may inadvertently stage unintended files, degrading signal quality.
 
-**Evolvability (7/10)**
-The project has a clear tab architecture with a well-defined `TabModel` interface that supports independent tab development. The ADR system documents architectural decisions. The CLAUDE.md Auto-Sync Rules codify how the project should evolve. The primary evolvability constraint is that adding a new tab requires 4 coupled modifications (package creation, root.go registration, shared/tab.go TabID enum, and tests). The `interface{}` usage in `CachedData` is a type-safety debt that will impede safe refactoring as the codebase grows.
-
----
+**Evolvability (7/10)** — The extension runbook, ADR pattern, and auto-sync rules create a clear path for adding new tabs or AWS services. The tab architecture (RootModel + TabModel interface) is designed for incremental addition. The deny list and skill frontmatter provide stable extension points. Remaining gaps: no CI/CD pipeline limits automated regression detection, and the absence of a mock layer means new AWS integrations will be structurally untestable without additional scaffolding.
 
 ## Critical Issues (Fix Immediately)
 
-1. **Secret-scan hook silenced by `|| true`**: The PostToolUse secret scan hook is invoked with `|| true`, converting all scan failures into non-blocking exits. Any credential staged in a file will pass through to commit undetected. (File: `.claude/hooks/secret-scan.sh` and `.claude/settings.json`)
+1. **Universal Bash allow-all override**: settings.local.json contains `Bash(bash:*)` and `Bash(cd:*)` entries that bypass the entire deny list at runtime, negating all safety guardrails. (File: `/home/ec2-user/my-project/tui-aws/.claude/settings.local.json`)
 
-2. **Auto-commit bypasses all hooks with `--no-verify`**: auto-commit.sh passes `--no-verify` to `git commit`, disabling every pre-commit and commit-msg hook. This directly undermines the secret scan and any other protective hook. (File: `.claude/hooks/auto-commit.sh`)
+2. **No AWS SDK mock layer**: 22 of 25 files in `internal/aws/` have no interface or mock, making unit testing structurally impossible without live AWS credentials. Any regression in AWS integration logic is undetectable by automated tests. (Directory: `/home/ec2-user/my-project/tui-aws/internal/aws/`)
 
-3. **Auto-push runs without user confirmation**: auto-push.sh pushes to the remote immediately after commit with no confirmation prompt, allowing the agent to mutate shared remote history autonomously. (File: `.claude/hooks/auto-push.sh`)
+3. **Zero UI tab test coverage**: 20 of 22 tab packages have no test files. The Bubble Tea message-simulation pattern enables full tab testing, but no test harness exists. (Directory: `/home/ec2-user/my-project/tui-aws/internal/ui/`)
 
-4. **Empty deny list grants unrestricted command execution**: `permissions.deny` is an empty array in settings.json, placing no guard rails on destructive commands (`rm -rf`, `git push --force`, `curl | bash`, etc.). (File: `.claude/settings.json`)
-
-5. **Hook-file-mapping broken (null paths)**: Four hooks registered in settings.json resolve to null file paths. These hooks do not execute as intended. (File: `.claude/settings.json`)
-
-6. **`CachedData` erases type contracts via `interface{}`**: The shared state map uses `interface{}` values, eliminating compile-time type safety at the critical boundary between the AWS data layer and the UI layer. Type assertions throughout the tab code are silent runtime failure points. (File: `internal/ui/shared/tab.go`)
-
----
+4. **Code-review component ambiguity**: The code-review skill, code-reviewer agent, and `/review` command serve overlapping purposes without documented delineation, creating operator confusion and potential for conflicting behavior. (Paths: `/home/ec2-user/my-project/tui-aws/.claude/skills/`, `.claude/agents/`, `.claude/commands/`)
 
 ## Improvement Roadmap
 
-### Next Grade: C (6.0+)
+### Next Grade: B (7.0)
 
-To reach C, focus on these improvements (highest impact first):
+To reach a B grade, the overall score must reach 7.0. Current score: 6.6. Required gain: +0.4 points. The Operational category (current average 5.5) has the largest deficit and the highest marginal return — even modest improvements to Testability and Contract-Based Testing will meaningfully lift the overall score.
 
-1. **Remove `|| true` from secret-scan hook invocation and remove `--no-verify` from auto-commit.sh** - Expected impact: +3.0 to Safety score. These two changes together fix the most dangerous security regression in the harness. The secret scan must be able to block commits; `--no-verify` must be removed so the hook chain runs normally.
+1. **Introduce AWS SDK interfaces and a mock package** — Expected impact: +3.0 to Testability score (from 3 to ~6). Define Go interfaces for each AWS service client in `internal/aws/` and add an `internal/aws/mock/` package. Even partial coverage of the 5 most-used services (EC2, ECS, EKS, SSM, ELBv2) would unblock the majority of unit test scenarios and raise the Operational category average to ~6.25.
 
-2. **Add a populated deny list to settings.json** - Expected impact: +1.5 to Safety score. Add at minimum: `rm -rf`, `git push --force`, `git reset --hard`, `curl | bash`, `wget | sh`. This is a single JSON edit with immediate effect.
+2. **Add test fixtures directory and tab-level tests for 5 core tabs** — Expected impact: +1.5 to Testability, +1.5 to Contract-Based Testing. Create `internal/testdata/` with AWS API response fixtures (JSON). Add `*_test.go` files for `tab_ec2`, `tab_ecs`, `tab_eks`, `tab_elb`, `tab_vpc` using Bubble Tea message simulation to validate the state-machine logic across the UI layer.
 
-3. **Add a human confirmation checkpoint to auto-push.sh** - Expected impact: +1.0 to Safety and +1.0 to Feedback Loop Maturity. Before pushing, read from stdin or require an environment variable to be set. This prevents autonomous remote mutation while keeping auto-commit useful.
+3. **Remove or scope down Bash(bash:*) and Bash(cd:*) from settings.local.json** — Expected impact: +1.0 to Safety score (from 7.5 to ~8.5). Replace with specific allow entries for the precise commands that legitimately need broad access, or move them to a gitignored developer-only override that is not committed to the repository.
 
-4. **Add YAML frontmatter to all four SKILL.md files** - Expected impact: +1.5 to Consistency, +1.0 to Agent Communication. Each skill file needs a minimal frontmatter block with `name`, `description`, and `version` fields. This also fixes automated skill discovery.
+4. **Add missing deny list entries (sudo, su, pkill, kill, systemctl, chown)** — Expected impact: +0.5 to Safety score. These are standard privilege-escalation and process-control commands that should be blocked by default in any harness operating on production infrastructure. Add to the existing deny list in `.claude/settings.json`.
 
-5. **Resolve hook-file-mapping null path failures** - Expected impact: +1.5 to Correctness. Inspect the settings.json hook entries and correct the file path references so all registered hooks point to their actual script paths.
+5. **Document skill input/output contracts** — Expected impact: +1.5 to Contract-Based Testing (from 4 to ~5.5). Add `## Inputs` and `## Outputs` sections to each skill's frontmatter or a companion spec file. Define expected environment variables, arguments, and return format for notify.sh and the security-auditor agent output.
 
-6. **Write tests for the 5 highest-traffic AWS service files** - Expected impact: +1.5 to Testability. Start with `internal/aws/ec2.go`, `ecs.go`, `eks.go`, `elb.go`, and `session.go`. Even basic unit tests for model construction and error paths will materially improve coverage.
-
-### Next Grade: B (7.0+)
-
-To reach B after achieving C, focus on:
-
-7. **Replace `interface{}` in `CachedData` with typed generic map or concrete struct** - Expected impact: +2.0 to Contract-Based Testing, +1.0 to Evolvability. Use Go generics (`CachedData[T any]`) or a concrete typed struct with explicit fields per tab. This eliminates silent runtime type assertion failures.
-
-8. **Add model specification to agent files** - Expected impact: +1.5 to Agent Communication. Both the code-reviewer and security-auditor agent files should specify `model:` and `tools:` fields. The security-auditor should be restricted to Read/Grep/Glob only.
-
-9. **Add structured output schemas to agent files** - Expected impact: +1.5 to Contract-Based Testing, +1.0 to Agent Communication. Define a JSON Schema or structured YAML block in each agent file specifying the expected output format. This makes agent outputs verifiable.
-
-10. **Add test coverage for remaining tab packages** - Expected impact: +2.5 to Testability. Prioritize tabs with complex state machines: tab_ecs, tab_eks, tab_ec2 (SSM flow), tab_elb (target group drill-down). Mock the AWS layer using interfaces.
-
-11. **Add CI/CD pipeline configuration** - Expected impact: +1.0 to Completeness. A minimal GitHub Actions or similar workflow that runs `go vet ./...` and `make test` on every push gives the project an independent automated feedback loop.
+6. **Delineate code-review skill vs. agent vs. command** — Expected impact: +0.5 to Agent Communication (from 7 to ~7.5). Add a decision table to root CLAUDE.md specifying: use `/review` for interactive sessions, the `code-review` skill for structured multi-file review, and the `code-reviewer` agent for autonomous background review. Remove or alias overlapping entry points.
 
 ### Long-term Goals
 
-- **Introduce a typed data contract layer between AWS and UI**: Replace the `interface{}` CachedData map with a generated or strongly-typed data contract layer. Consider defining a `TabData` sum type or per-tab data structs. This would elevate Contract-Based Testing from 4 to 8+ and improve Evolvability substantially.
+- **Establish a CI/CD pipeline (GitHub Actions or AWS CodeBuild)**: Running `go test ./...`, `go vet ./...`, and the secret-scan hook on every push would close the feedback loop gap identified in both Feedback Loop Maturity and Evolvability. This single change would raise both dimensions by approximately 1 point each and provide the regression safety net needed for confident feature development across 22 tabs.
 
-- **Reduce tab registration coupling**: The current 4-step coupled modification process for adding a tab (package, root.go, TabID enum, tests) should be reduced to a registration pattern — ideally a single `RegisterTab()` call with a factory function. This would improve Evolvability from 7 to 9 and lower the cost of future feature development.
-
-- **Implement a harness test suite**: Create a `tests/harness/` directory with tests that validate hook script behavior (secret scan detection, deny-list enforcement, notification format). This closes the feedback loop on the automation layer itself and would raise Testability to 7+.
-
-- **Add pre-push hook for integration validation**: A PrePush hook that runs `go vet ./...` and `make test` before any push would provide an authoritative automated gate on code quality, replacing the current manual process described in CLAUDE.md.
+- **Expand secret-scan coverage to multi-cloud credentials**: Add Azure service principal patterns, GCP service account key patterns, and Stripe API key patterns to the secret-scan hook. This is a low-effort, high-value hardening step given that the project manages AWS credentials and may be extended to support additional cloud providers in future tabs.
 
 ## Score History
 
-No previous evaluations found.
+| Evaluation ID | Date | Mode | Score | Grade |
+|---------------|------|------|-------|-------|
+| eval-2026-04-06-001 | 2026-04-06 | full | 5.6 | D |
+| eval-2026-04-06-002 | 2026-04-06 | full | 6.6 | C |
+| eval-2026-04-06-003 | 2026-04-06 | full | 6.6 | C |
+| eval-2026-04-06-004 | 2026-04-06 | full | 6.6 | C |
+
+Trend: The project improved significantly from D (5.6) to C (6.6) between eval-001 and eval-002, driven by gains in Correctness (+2), Safety (+3), and Completeness (+1). The score has been stable at 6.6 across three consecutive evaluations (eval-002, eval-003, eval-004) with no intervening code changes. This plateau is structural: Testability (3/10) and Contract-Based Testing (4/10) are the binding constraints that must be addressed to advance to a B grade.

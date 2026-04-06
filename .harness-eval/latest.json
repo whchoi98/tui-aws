@@ -1,15 +1,15 @@
 {
-  "timestamp": "2026-04-06T13:53:02Z",
+  "timestamp": "2026-04-06T14:10:00Z",
   "mode": "full",
   "scores": {
     "overall": 6.6,
     "grade": "C",
     "correctness": 7,
-    "safety": 7,
+    "safety": 7.5,
     "completeness": 6,
     "consistency": 7,
     "actionability": 7,
-    "testability": 4,
+    "testability": 3,
     "cost_efficiency": 8,
     "contract_based_testing": 4,
     "agent_communication": 7,
@@ -17,5 +17,5 @@
     "feedback_loop_maturity": 6,
     "evolvability": 7
   },
-  "id": "eval-2026-04-06-003"
+  "id": "eval-2026-04-06-004"
 }

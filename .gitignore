@@ -4,3 +4,4 @@ dist/
 .env
 settings.local.json
 *.log
+.harness-eval/

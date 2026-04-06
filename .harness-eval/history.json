@@ -1,0 +1,1 @@
+{"version":"1.0","project":"tui-aws","evaluations":[{"score":5.6,"grade":"D","mode":"full","dimensions":{"correctness":5,"safety":4,"completeness":5,"consistency":6,"actionability":7,"testability":4,"costEfficiency":7,"contractBasedTesting":4,"agentCommunication":6,"contextManagement":8,"feedbackLoopMaturity":6,"evolvability":7},"id":"eval-2026-04-06-001"}]}

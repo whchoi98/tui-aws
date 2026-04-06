@@ -880,7 +880,7 @@ tui-aws는 SSM 세션 후 터미널 리셋(`stty sane` + stdin flush)을 수행�
 - **이슈:** [github.com/whchoi98/tui-aws/issues](https://github.com/whchoi98/tui-aws/issues)
 
 <!-- harness-eval-badge:start -->
-![Harness Score](https://img.shields.io/badge/harness-5.6%2F10-red)
-![Harness Grade](https://img.shields.io/badge/grade-D-red)
+![Harness Score](https://img.shields.io/badge/harness-6.6%2F10-orange)
+![Harness Grade](https://img.shields.io/badge/grade-C-orange)
 ![Last Eval](https://img.shields.io/badge/eval-2026--04--06-blue)
 <!-- harness-eval-badge:end -->

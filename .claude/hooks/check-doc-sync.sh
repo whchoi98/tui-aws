@@ -2,6 +2,8 @@
 # Detect documentation sync needs after file changes.
 # Triggered by PostToolUse (Write|Edit) events.
 
+cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+
 FILE_PATH="${1:-}"
 [ -z "$FILE_PATH" ] && exit 0
 

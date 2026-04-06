@@ -12,6 +12,16 @@ REMOTE=$(git remote 2>/dev/null | head -1)
 BRANCH=$(git branch --show-current 2>/dev/null)
 [ -z "$BRANCH" ] && exit 0
 
+# Block push to protected branches unless explicitly opted in
+case "$BRANCH" in
+    main|master|production|release*)
+        if [ "${AUTO_PUSH_PROTECTED:-}" != "true" ]; then
+            echo "[auto-push] Skipped: '$BRANCH' is a protected branch. Set AUTO_PUSH_PROTECTED=true to override."
+            exit 0
+        fi
+        ;;
+esac
+
 # Check if ahead of remote
 AHEAD=$(git rev-list --count "${REMOTE}/${BRANCH}..HEAD" 2>/dev/null)
 [ "$AHEAD" = "0" ] && exit 0

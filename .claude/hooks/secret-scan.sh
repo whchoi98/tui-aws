@@ -18,8 +18,20 @@ for FILE in $STAGED_FILES; do
     esac
 
     # Check for common secret patterns
-    if grep -nEi '(AKIA[0-9A-Z]{16}|password\s*[:=]\s*["\x27][^"\x27]{8,}|aws_secret_access_key|private_key|BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY)' "$FILE" 2>/dev/null; then
+    if grep -nEi '(AKIA[0-9A-Z]{16}|password\s*[:=]\s*["\x27][^"\x27]{8,}|aws_secret_access_key|aws_session_token|private_key|BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY)' "$FILE" 2>/dev/null; then
         echo "[secret-scan] Potential secret found in $FILE"
+        ISSUES=$((ISSUES + 1))
+    fi
+
+    # Check for GitHub/Slack/generic tokens
+    if grep -nE '(gh[pso]_[A-Za-z0-9_]{36}|xox[bpras]-[A-Za-z0-9-]+|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.)' "$FILE" 2>/dev/null; then
+        echo "[secret-scan] Potential token found in $FILE"
+        ISSUES=$((ISSUES + 1))
+    fi
+
+    # Check for connection strings with embedded passwords
+    if grep -nEi '://[^:]+:[^@]{8,}@' "$FILE" 2>/dev/null; then
+        echo "[secret-scan] Potential connection string with password in $FILE"
         ISSUES=$((ISSUES + 1))
     fi
 

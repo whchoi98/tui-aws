@@ -1,3 +1,8 @@
+---
+name: release
+description: Automate release with pre-checks, semver determination, changelog update, cross-platform build, and git tag
+---
+
 # Release Skill
 
 Automate the release process with validation checks.

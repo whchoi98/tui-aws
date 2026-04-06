@@ -1,3 +1,8 @@
+---
+name: sync-docs
+description: Synchronize CLAUDE.md files, architecture docs, and ADRs with current code state using quality scoring (0-100)
+---
+
 # Sync Docs Skill
 
 Synchronize project documentation with current code state.

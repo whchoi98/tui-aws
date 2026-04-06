@@ -1,3 +1,8 @@
+---
+name: code-review
+description: Review changed code with confidence-based scoring (>=75) for bugs, security, and convention violations
+---
+
 # Code Review Skill
 
 Review changed code with confidence-based scoring to filter false positives.

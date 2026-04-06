@@ -1,3 +1,8 @@
+---
+name: refactor
+description: Refactor existing code using SRP and DRY principles with analysis, plan, execute, and verify phases
+---
+
 # Refactor Skill
 
 Refactor existing code to improve quality without changing behavior.

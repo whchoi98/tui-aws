@@ -26,6 +26,6 @@ else
     MSG="auto: update ${FILE_COUNT} files"
 fi
 
-git commit -m "$MSG" --no-verify 2>/dev/null || true
+git commit -m "$MSG" 2>/dev/null || true
 
 echo "[auto-commit] Committed ${FILE_COUNT} file(s)"

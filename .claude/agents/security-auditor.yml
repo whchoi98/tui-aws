@@ -1,5 +1,5 @@
 name: security-auditor
-model: claude-sonnet-4-20250514
+model: claude-sonnet-5-6
 description: >
   Security audit agent for tui-aws. Scans for credential exposure, command
   injection in SSM/ECS exec paths, unsafe TLS handling in K8s API calls,

@@ -1,5 +1,5 @@
 name: code-reviewer
-model: claude-sonnet-4-20250514
+model: claude-sonnet-5-6
 description: >
   Parallel code review agent for tui-aws. Analyzes Go source files for bugs,
   security issues, Bubble Tea anti-patterns, and project convention violations.
